@@ -7,6 +7,7 @@ import { FindBar } from '../components/FindBar.tsx';
 import { findMatches, nextMatchIndex } from '../utils/findMatches.ts';
 import {
   branchChat,
+  deleteChat,
   getChat,
   listChats,
   listMessages,
@@ -264,7 +265,7 @@ export function ChatPage({
     if (busy) return;
     getTodayUsage()
       .then(setDailyUsage)
-      .catch(() => {}); // The note is optional; the server still enforces the limit.
+      .catch(() => { }); // The note is optional; the server still enforces the limit.
   }, [busy]);
 
   // At the reset time, drop the old block even if the refresh fails. The server still decides.
@@ -277,7 +278,7 @@ export function ChatPage({
         setDailyUsage(null);
         getTodayUsage()
           .then(setDailyUsage)
-          .catch(() => {});
+          .catch(() => { });
       },
       untilReset > 0 ? untilReset : 60_000,
     );
@@ -396,7 +397,7 @@ export function ChatPage({
       scrollRangeIntoView(container, activeRange);
     }
   }, [activeMatchIndex, chatId, findOpen, findQuery, messages, messagesLoading]);
-// On Activity Change
+  // On Activity Change
   useEffect(() => {
     onChatActivityChange?.(busy);
   }, [busy, onChatActivityChange]);
@@ -444,7 +445,7 @@ export function ChatPage({
     if (!chatId || chatsStatus === 'loading' || !chatIsMissing) return;
     getChat(chatId)
       .then((chat) => setChats((current) => (current.some((item) => item.id === chat.id) ? current : [...current, chat])))
-      .catch(() => {}); // Loading this chat's messages already reports the error.
+      .catch(() => { }); // Loading this chat's messages already reports the error.
   }, [chatId, chatIsMissing, chatsStatus]);
 
   useEffect(() => {
@@ -637,6 +638,23 @@ export function ChatPage({
       );
     }
   }
+
+  async function handleDeleteChat(id: string) {
+    try {
+      await deleteChat(id);
+    } catch (reason) {
+      // A 404 means the chat is already gone, for example when an earlier delete only partly failed.
+      if (!(reason instanceof ApiError && reason.status === 404)) throw reason;
+    }
+    setChats((current) => current.filter((chat) => chat.id !== id));
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    if (currentChatId.current === id) navigate('/chats');
+  }
+
   async function handlePinChat(id: string, pinned: boolean) {
     const updatedChat = await pinChat(id, pinned);
 
@@ -661,7 +679,7 @@ export function ChatPage({
       }));
     }
     if (!receivedConversation) {
-      listChats().then(setChats).catch(() => {});
+      listChats().then(setChats).catch(() => { });
     }
   }
 
@@ -859,14 +877,14 @@ export function ChatPage({
               .map((message) =>
                 message.id === messageId
                   ? {
-                      ...message,
-                      id: event.messageId,
-                      content: event.text,
-                      toolsUsed: event.toolsUsed,
-                      toolSteps: event.toolSteps ?? [],
-                      usage: event.usage,
-                      sources: event.sources,
-                    }
+                    ...message,
+                    id: event.messageId,
+                    content: event.text,
+                    toolsUsed: event.toolsUsed,
+                    toolSteps: event.toolSteps ?? [],
+                    usage: event.usage,
+                    sources: event.sources,
+                  }
                   : message,
               ),
           );
@@ -941,7 +959,7 @@ export function ChatPage({
           }),
         );
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   function applyEvent(
@@ -1084,8 +1102,8 @@ export function ChatPage({
       if (!drawerWasOpen.current) return;
       drawerWasOpen.current = false;
       menuButtonRef.current?.focus()
-      return 
-    } 
+      return
+    }
 
     drawerWasOpen.current = true;
     const timer = window.setTimeout(() => {
@@ -1157,6 +1175,7 @@ export function ChatPage({
         onOpenSwitcher={() => openDialog('switcher')}
         onRenameChat={handleRenameChat}
         onPinChat={handlePinChat}
+        onDeleteChat={handleDeleteChat}
         onSignOut={() => void logout()}
         onClose={() => setSidebarOpen(false)}
         onCollapse={collapseSidebar}
@@ -1212,21 +1231,21 @@ export function ChatPage({
             data-text-size={textSize}
             className="chat-message-scroll h-full overflow-y-auto px-5 pb-10 pt-4 sm:px-10 print:h-auto print:max-h-none print:flex-none print:overflow-visible print:px-0 print:pb-0 print:pt-0"
             onWheel={() => {
-            manualNavigationRef.current = false;
-          }}
-          onTouchStart={() => {
-            manualNavigationRef.current = false;
-          }}
-          onPointerDown={() => {
-            manualNavigationRef.current = false;
-          }}
-          onKeyDown={(event) => {
-            if (['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
               manualNavigationRef.current = false;
-            }
-          }}
-          onScroll={(event) => {
-            if (manualNavigationRef.current) return;
+            }}
+            onTouchStart={() => {
+              manualNavigationRef.current = false;
+            }}
+            onPointerDown={() => {
+              manualNavigationRef.current = false;
+            }}
+            onKeyDown={(event) => {
+              if (['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+                manualNavigationRef.current = false;
+              }
+            }}
+            onScroll={(event) => {
+              if (manualNavigationRef.current) return;
               const container = event.currentTarget;
               const { scrollHeight, scrollTop, clientHeight } = container;
               const distance = scrollHeight - scrollTop - clientHeight;
@@ -1248,11 +1267,11 @@ export function ChatPage({
               </p>
             )}
             <h1 className="hidden print:block text-xl font-semibold mb-6 break-words">{title}</h1>
-          <MessageList
-                userName={user?.name}
+            <MessageList
+              userName={user?.name}
               followUps={online && remaining !== 0 && followUps?.conversationId === chatId ? followUps : null}
               onFollowUp={sendFollowUp}
-                conversationId={chatId}
+              conversationId={chatId}
               messages={messages}
               loading={messagesLoading}
               busy={busy || Boolean(pendingStyle)}
@@ -1290,9 +1309,8 @@ export function ChatPage({
             <button type="button" aria-label="Web search" aria-pressed={webSearch}
               disabled={busy || voice.status !== 'idle'}
               onClick={() => setWebSearch((current) => !current)}
-              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 ${
-                webSearch ? 'bg-accent-soft font-medium text-accent' : 'bg-field text-muted hover:bg-hover hover:text-text'
-              }`}>
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 ${webSearch ? 'bg-accent-soft font-medium text-accent' : 'bg-field text-muted hover:bg-hover hover:text-text'
+                }`}>
               <Icon name="search" className="size-[18px]" />
               <span>Web search</span>
             </button>
