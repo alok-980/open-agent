@@ -22,6 +22,7 @@ export function createChatRouter(controller: ChatController): Router {
   // POST /: body content, conversationId (optional), disabledTools and style (optional for new chats).
   // GET /: none.
   // PATCH /:conversationId: param conversationId, body title.
+  // DELETE /:conversationId: param conversationId.
   // PATCH /:conversationId/pin: param conversationId, body pinned.
   // PATCH /:conversationId/tools: param conversationId, body disabledTools.
   // PATCH /:conversationId/style: param conversationId, body style.
@@ -36,6 +37,7 @@ export function createChatRouter(controller: ChatController): Router {
   router.get('/', controller.list);
   router.get('/search', searchConversationValidators, validate, controller.search);
   router.patch('/:conversationId', renameConversationValidators, validate, controller.rename);
+  router.delete('/:conversationId', conversationIdValidators, validate, controller.remove)
   router.patch('/:conversationId/pin', pinConversationValidators, validate, controller.pin);
   router.patch('/:conversationId/tools', conversationToolsValidators, validate, controller.updateTools);
   router.patch('/:conversationId/style', conversationStyleValidators, validate, controller.updateStyle);

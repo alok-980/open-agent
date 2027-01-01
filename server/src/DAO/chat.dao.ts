@@ -140,6 +140,11 @@ export class ChatDAO {
     await ChatModel.updateOne({ _id: chatId }, { $set: { updatedAt: new Date() } }).exec();
   }
 
+  /** Deletes a chat only when it belongs to the supplied user. */
+  async deleteForUser(chatId: string, userId: string) {
+    return ChatModel.findOneAndDelete({ _id: chatId, userId }).exec();
+  }
+
   /** Deletes a chat by its identifier. */
   async deleteById(chatId: string): Promise<void> {
     await ChatModel.deleteOne({ _id: chatId }).exec();
