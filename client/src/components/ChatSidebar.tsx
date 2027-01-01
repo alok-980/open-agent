@@ -84,8 +84,8 @@ export function ChatSidebar({
 
   const visibleChats = search
     ? chats.filter((chat) =>
-      (chat.title || 'New chat').toLowerCase().includes(search),
-    )
+        (chat.title || 'New chat').toLowerCase().includes(search),
+      )
     : chats;
 
   const pinnedChats = visibleChats
@@ -153,8 +153,10 @@ export function ChatSidebar({
 
   async function confirmDelete(id: string) {
     if (!onDeleteChat || deleting) return;
+
     setDeleting(true);
     setDeleteError('');
+
     try {
       await onDeleteChat(id);
       setConfirmingChatId(null);
@@ -238,14 +240,30 @@ export function ChatSidebar({
       return (
         <div key={chat.id} role="group" aria-label={`Delete ${chatTitle}`} className="rounded-card bg-surface p-3">
           <p className="break-words text-sm">Delete “{chatTitle}”? This cannot be undone.</p>
-          {deleteError && <p role="alert" className="mt-1 text-xs text-danger">{deleteError}</p>}
+
+          {deleteError && (
+            <p role="alert" className="mt-1 text-xs text-danger">
+              {deleteError}
+            </p>
+          )}
+
           <div className="mt-2 flex justify-end gap-1">
-            <button type="button" autoFocus disabled={deleting} onClick={() => setConfirmingChatId(null)}
-              className="rounded-full px-3 py-1.5 text-xs text-muted hover:bg-hover">
+            <button
+              type="button"
+              autoFocus
+              disabled={deleting}
+              onClick={() => setConfirmingChatId(null)}
+              className="rounded-full px-3 py-1.5 text-xs text-muted hover:bg-hover"
+            >
               Cancel
             </button>
-            <button type="button" disabled={deleting} onClick={() => void confirmDelete(chat.id)}
-              className="rounded-full px-3 py-1.5 text-xs font-medium text-danger hover:bg-hover disabled:opacity-60">
+
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void confirmDelete(chat.id)}
+              className="rounded-full px-3 py-1.5 text-xs font-medium text-danger hover:bg-hover disabled:opacity-60"
+            >
               {deleting ? 'Deleting…' : 'Delete'}
             </button>
           </div>
@@ -262,10 +280,11 @@ export function ChatSidebar({
           to={`/chats/${chat.id}`}
           onClick={onClose}
           aria-current={active ? 'page' : undefined}
-          className={`min-w-0 flex-1 truncate rounded-full px-4 py-2.5 text-sm transition-colors ${active
-            ? 'bg-surface font-medium text-text'
-            : 'text-muted hover:text-text'
-            }`}
+          className={`min-w-0 flex-1 truncate rounded-full px-4 py-2.5 text-sm transition-colors ${
+            active
+              ? 'bg-surface font-medium text-text'
+              : 'text-muted hover:text-text'
+          }`}
         >
           {chatTitle}
         </Link>
